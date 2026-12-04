@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>급여 타이머 &amp; 디데이 / 薪资计时器 + 倒数日（上班鼓励器 / 출근 응원기）</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-text">
+        <p class="eyebrow">직장인 데일리 워크 툴 · 上班族日常助手</p>
+        <h1>급여 타이머 &amp; 디데이 <span class="title-sep">/</span> 薪资计时器 + 倒数日（上班鼓励器 <span class="title-sep">/</span> 출근 응원기）</h1>
+        <p class="subtitle">
+          일일 근무시간 기준 실시간 급여 계산 · 중요 일정 디데이 관리
+          <span class="subtitle-cn">｜ 按每日自定义工作时长实时折算 · 重要日程倒数管理</span>
+        </p>
+      </div>
+      <div class="clock-pill" aria-live="off">
+        <span class="clock-label">현재 시각 · 当前时间</span>
+        <strong id="current-time" class="clock-value">--:--:--</strong>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- 薪资区 / 급여 영역 -->
+      <section class="panel salary-panel" aria-labelledby="salary-section-title">
+        <div class="section-header">
+          <h2 id="salary-section-title">급여 영역 · 薪资区</h2>
+          <span id="workdays-badge" class="badge badge-neutral">이번 달 근무일 계산 중 · 计算中</span>
+        </div>
+
+        <!-- 今日已赚展示卡 / 오늘의 수입 카드 -->
+        <div class="card hero-card">
+          <div class="hero-top">
+            <div>
+              <span id="hero-workhours-kicker" class="card-kicker">오늘의 수입 (8시간 기준) · 今日已赚（8小时制）</span>
+            </div>
+            <span id="timer-status-badge" class="status-pill status-idle">대기 중 · 未开始</span>
+          </div>
+
+          <div class="earned-display">
+            <span id="earned-amount" class="earned-amount">0.00</span>
+            <span class="earned-unit">원 / 元</span>
+          </div>
+
+          <p id="encouragement-quote" class="encouragement-quote" aria-live="polite">
+            힘내세요! / 加油！
+          </p>
+
+          <div class="progress-wrap" aria-label="일일 근무 진행률 · 今日工作进度">
+            <div class="progress-meta">
+              <span id="elapsed-time-text">오늘 누적 · 今日累计：00:00:00 / 08:00:00</span>
+              <span id="progress-percent-text">0.0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="timer-controls">
+            <button type="button" id="start-timer-btn" class="btn btn-primary">
+              집계 중 (시작) · 统计中
+            </button>
+            <button type="button" id="pause-timer-btn" class="btn btn-secondary">
+              일시정지 · 暂停
+            </button>
+            <button type="button" id="reset-timer-btn" class="btn btn-ghost">
+              오늘 초기화 · 重置今日
+            </button>
+          </div>
+
+          <p id="timer-feedback" class="feedback-msg" role="status" aria-live="polite"></p>
+        </div>
+
+        <!-- 薪资设置卡 / 급여 설정 카드 -->
+        <div class="card settings-card">
+          <div class="card-header-row">
+            <h3>급여 설정 · 薪资设置</h3>
+            <button type="button" id="toggle-salary-visibility-btn" class="btn-link">
+              월급 숨기기 · 隐藏月薪
+            </button>
+          </div>
+
+          <form id="salary-form" class="salary-form" novalidate>
+            <div class="salary-inputs-grid">
+              <div class="form-field">
+                <label for="salary-input" class="field-label">
+                  월급 입력 · 输入月薪
+                </label>
+                <input
+                  id="salary-input"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder="예: 8000 / 例如：8000"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="form-field">
+                <label for="work-hours-input" class="field-label">
+                  일일 근무시간 · 每日工时（小时）
+                </label>
+                <input
+                  id="work-hours-input"
+                  type="number"
+                  inputmode="decimal"
+                  min="0.5"
+                  max="24"
+                  step="0.5"
+                  value="8"
+                  placeholder="예: 8 / 例如：8"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+            <button type="submit" id="save-salary-btn" class="btn btn-primary btn-full">
+              적용 및 재계산 · 保存并重新计算
+            </button>
+          </form>
+
+          <p id="salary-feedback" class="feedback-msg" role="status" aria-live="polite"></p>
+
+          <dl class="salary-stats">
+            <div class="stat-item">
+              <dt>설정된 월급 · 当前月薪</dt>
+              <dd id="display-monthly-salary">미설정 · 未设置</dd>
+            </div>
+            <div class="stat-item">
+              <dt>이번 달 근무일 · 当月工作日</dt>
+              <dd id="display-working-days">--</dd>
+            </div>
+            <div class="stat-item">
+              <dt>일급 환산 · 折合日薪</dt>
+              <dd id="display-daily-salary">0.00 원/元</dd>
+            </div>
+            <div class="stat-item">
+              <dt>초당 수입 · 每秒收入</dt>
+              <dd id="display-per-second">0.0000 원/元</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- 倒数日列表区 / 디데이 목록 영역 -->
+      <section class="panel dday-panel" aria-labelledby="dday-section-title">
+        <div class="section-header">
+          <h2 id="dday-section-title">디데이 목록 · 倒数日列表区</h2>
+          <span id="event-count-badge" class="badge badge-neutral">총 0건 · 共 0 项</span>
+        </div>
+
+        <div class="card dday-form-card">
+          <h3>새 일정 추가 · 添加倒数日</h3>
+          <form id="event-form" class="event-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="event-name-input" class="field-label">일정 이름 · 事项名称</label>
+                <input
+                  id="event-name-input"
+                  type="text"
+                  maxlength="60"
+                  placeholder="예: 월급날 / 例如：发薪日"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="form-field">
+                <label for="event-date-input" class="field-label">목표 날짜 · 目标日期</label>
+                <input id="event-date-input" type="date" />
+              </div>
+            </div>
+            <button type="submit" id="add-event-btn" class="btn btn-primary btn-full">
+              일정 추가하기 · 添加事项
+            </button>
+          </form>
+          <p id="event-feedback" class="feedback-msg" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="card dday-list-card">
+          <div class="list-toolbar">
+            <label class="select-all-label">
+              <input type="checkbox" id="select-all-checkbox" />
+              <span>전체 선택 · 全选</span>
+            </label>
+            <button type="button" id="delete-selected-btn" class="btn btn-danger">
+              선택 삭제 (0) · 删除选中 (0)
+            </button>
+          </div>
+
+          <p id="list-feedback" class="feedback-msg" role="status" aria-live="polite"></p>
+
+          <ul id="event-list" class="event-list" aria-live="polite"></ul>
+
+          <div id="empty-events" class="empty-state">
+            <p>등록된 디데이가 없습니다.</p>
+            <p>暂无倒数日事项，请在上方输入事项与目标日期添加。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>
+        모든 데이터는 브라우저 로컬(localStorage)에만 저장되며 외부로 전송되지 않습니다.
+        ｜ 所有数据仅保存在本地浏览器（localStorage），不会上传至任何服务器。
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
